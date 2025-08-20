@@ -1,0 +1,152 @@
+// This is your Prisma schema file.
+// It should contain ONLY ONE of each block (generator, datasource)
+// and ONE of each model.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  // FIX: Changed the id to be a Uuid to match the Profile model's id type.
+  id        String   @id @db.Uuid
+  email     String   @unique
+  createdAt DateTime @default(now())
+  profile   Profile? // Relation to profile
+}
+
+model Staff {
+  id          String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  role        String?
+  wages       Decimal?
+  createdAt   DateTime          @default(now()) @db.Timestamptz
+  attendances StaffAttendance[]
+  incentives  Incentive[]
+}
+
+model DailyReport {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  date              DateTime          @unique @db.Date
+  totalProduction   Decimal?
+  totalSales        Decimal?
+  dieselExpense     Decimal?
+  harvestingExpense Decimal?
+  staffExpense      Decimal?
+  otherExpenses     Decimal?
+  profit            Decimal?
+  createdAt         DateTime          @default(now()) @db.Timestamptz
+  sales             Sale[]
+  attendances       StaffAttendance[]
+  expenses          Expense[]
+  incentives        Incentive[]
+  vehicleLogs       VehicleLog[]
+  harvestLogs       HarvestLog[]
+}
+
+model Sale {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buyer     String
+  item      String?     @default("Napier")
+  rate      Decimal
+  quantity  Decimal
+  amount    Decimal?
+  report    DailyReport @relation(fields: [reportId], references: [id])
+  reportId  String      @db.Uuid
+  createdAt DateTime    @default(now()) @db.Timestamptz
+}
+
+model StaffAttendance {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  staff     Staff       @relation(fields: [staffId], references: [id])
+  staffId   String      @db.Uuid
+  report    DailyReport @relation(fields: [reportId], references: [id])
+  reportId  String      @db.Uuid
+  createdAt DateTime    @default(now()) @db.Timestamptz
+
+  @@unique([staffId, reportId])
+}
+
+model Expense {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category    String
+  description String?
+  amount      Decimal
+  report      DailyReport @relation(fields: [reportId], references: [id])
+  reportId    String      @db.Uuid
+  createdAt   DateTime    @default(now()) @db.Timestamptz
+}
+
+model Incentive {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  amount      Decimal
+  description String?
+  staff       Staff       @relation(fields: [staffId], references: [id])
+  staffId     String      @db.Uuid
+  report      DailyReport @relation(fields: [reportId], references: [id])
+  reportId    String      @db.Uuid
+  createdAt   DateTime    @default(now()) @db.Timestamptz
+}
+
+model Vehicle {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String       @unique
+  type      String?
+  status    String       @default("Available")
+  createdAt DateTime     @default(now()) @db.Timestamptz
+  logs      VehicleLog[]
+}
+
+model VehicleLog {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  openingReading Decimal
+  closingReading Decimal
+  diesel         Decimal?    @default(0)
+  mileage        Decimal?
+  driverName     String?
+  vehicle        Vehicle     @relation(fields: [vehicleId], references: [id])
+  vehicleId      String      @db.Uuid
+  report         DailyReport @relation(fields: [reportId], references: [id])
+  reportId       String      @db.Uuid
+  createdAt      DateTime    @default(now()) @db.Timestamptz
+
+  @@unique([vehicleId, reportId])
+}
+
+model HarvestLog {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plotNumber String
+  quantity   Decimal
+  report     DailyReport @relation(fields: [reportId], references: [id])
+  reportId   String      @db.Uuid
+  createdAt  DateTime    @default(now()) @db.Timestamptz
+}
+
+model Profile {
+  id        String   @id @db.Uuid
+  fullName  String?
+  role      String?  @default("Farm Manager")
+  phone     String?
+  updatedAt DateTime @default(now()) @db.Timestamptz
+
+  admin     Admin    @relation(fields: [id], references: [id])
+}
+
+model Growth {
+  id             String    @id @default(uuid())
+  plotNumber     String    @unique
+  cropName       String?
+  sowingDate     DateTime?
+  harvestingDate DateTime?
+  soilType       String?   @default("Black Cotton Soil (Vertisol)")
+  ph             Float?
+  organicCarbon  Float?
+  nitrogen       Float?
+  phosphorus     Float?
+  potassium      Float?
+  createdAt      DateTime  @default(now())
+}
