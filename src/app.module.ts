@@ -25,13 +25,10 @@ import { GrowthModule } from './growth/growth.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
-
-    // Feature Modules
     AdminsModule,
-    StaffModule,
     ReportsModule,
+    StaffModule,
     SalesModule,
     AttendanceModule,
     IncentivesModule,
